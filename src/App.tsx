@@ -14,6 +14,7 @@ import {
 } from "lucide-react"
 
 import timetableData from "@/data/timetable.json"
+import { isValidGoogleAccount, loadGoogleAccount, saveGoogleAccount, withGoogleAccount } from "@/lib/googleAccount"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
@@ -176,6 +177,7 @@ function buildGoogleCalendarUrl(
   origin: StationId,
   destination: StationId,
   preference: Preference,
+  account: string,
 ) {
   const title = `特急${service.name}${service.number}号 ${stationLabels[trainStation(origin)]}→${stationLabels[trainStation(destination)]}`
   const details = `乗車券・特急券\n${ticketNote(origin, destination)}${preferenceLabel(preference)}`
@@ -187,7 +189,7 @@ function buildGoogleCalendarUrl(
     location: `${stationLabels[trainStation(origin)]}駅`,
     ctz: "Asia/Tokyo",
   })
-  return `https://calendar.google.com/calendar/render?${params.toString()}`
+  return withGoogleAccount(`https://calendar.google.com/calendar/render?${params.toString()}`, account)
 }
 
 function escapeIcs(value: string) {
@@ -237,10 +239,6 @@ function buildIcs(
   }
   lines.push("END:VCALENDAR")
   return `${lines.map(foldIcsLine).join("\r\n")}\r\n`
-}
-
-function isWindows() {
-  return /Windows/i.test(navigator.userAgent)
 }
 
 function isIos() {
@@ -379,6 +377,8 @@ export default function App() {
   const [outbound, setOutbound] = useState<LegSelection>({ period: "AM", serviceId: "", preference: { ...defaultPreference } })
   const [inbound, setInbound] = useState<LegSelection>({ period: "PM", serviceId: "", preference: { ...defaultPreference } })
   const [copied, setCopied] = useState(false)
+  const [showCalendarPanel, setShowCalendarPanel] = useState(false)
+  const [googleAccount, setGoogleAccount] = useState(loadGoogleAccount)
 
   const inboundOrigin = inboundStations?.origin ?? outboundDestination
   const inboundDestination = inboundStations?.destination ?? outboundOrigin
@@ -417,11 +417,11 @@ export default function App() {
   }, [tripType, departureDate, returnDate, outboundOrigin, outboundDestination, inboundOrigin, inboundDestination, outbound, inbound, outboundServices, inboundServices])
 
   const selectedEvents = useMemo(() => {
-    const events: Array<{ date: string; service: Service; origin: StationId; destination: StationId; preference: Preference }> = []
+    const events: Array<{ label: string; date: string; service: Service; origin: StationId; destination: StationId; preference: Preference }> = []
     const outboundService = outboundServices.find((service) => service.id === outbound.serviceId)
-    if (outboundService) events.push({ date: departureDate, service: outboundService, origin: outboundOrigin, destination: outboundDestination, preference: outbound.preference })
+    if (outboundService) events.push({ label: tripType === "roundtrip" ? "往路" : "片道", date: departureDate, service: outboundService, origin: outboundOrigin, destination: outboundDestination, preference: outbound.preference })
     const inboundService = inboundServices.find((service) => service.id === inbound.serviceId)
-    if (tripType === "roundtrip" && inboundService) events.push({ date: returnDate, service: inboundService, origin: inboundOrigin, destination: inboundDestination, preference: inbound.preference })
+    if (tripType === "roundtrip" && inboundService) events.push({ label: "復路", date: returnDate, service: inboundService, origin: inboundOrigin, destination: inboundDestination, preference: inbound.preference })
     return events
   }, [tripType, departureDate, returnDate, outboundOrigin, outboundDestination, inboundOrigin, inboundDestination, outbound, inbound, outboundServices, inboundServices])
 
@@ -431,13 +431,21 @@ export default function App() {
     window.setTimeout(() => setCopied(false), 1800)
   }
 
+  // 「カレンダーに登録」はGoogleカレンダーの登録パネルを開閉する。
+  // Googleカレンダーは登録先アカウントを指定でき、会社の端末でも使いやすいため全端末で
+  // これを基本にする。往復は2件になるので、タブの自動起動(ブロックされやすい)は使わず
+  // 1件ずつリンクで開く。
   function addToCalendar() {
-    if (isWindows()) {
-      for (const event of selectedEvents) window.open(buildGoogleCalendarUrl(event.date, event.service, event.origin, event.destination, event.preference), "_blank", "noopener,noreferrer")
-      return
-    }
+    if (selectedEvents.length === 0) return
+    setShowCalendarPanel((current) => !current)
+  }
+
+  // 予備: iPhone/Mac標準のカレンダーなどGoogle以外へ取り込みたい場合の.ics
+  function downloadIcs() {
+    if (selectedEvents.length === 0) return
     const blob = new Blob([buildIcs(selectedEvents)], { type: "text/calendar;charset=utf-8" })
     const url = URL.createObjectURL(blob)
+    // iOSはdownload属性を付けずBlob URLへ遷移するとカレンダー追加画面が開く
     if (isIos()) window.location.href = url
     else {
       const anchor = document.createElement("a")
@@ -447,6 +455,54 @@ export default function App() {
     }
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
   }
+
+  function changeGoogleAccount(value: string) {
+    setGoogleAccount(value)
+    saveGoogleAccount(value)
+  }
+
+  const accountInvalid = googleAccount.trim() !== "" && !isValidGoogleAccount(googleAccount)
+  // PC用とモバイル用で2か所に置くため、入力欄のidが重複しないよう接尾辞を受け取る
+  const renderCalendarPanel = (idSuffix: string) => showCalendarPanel ? (
+    <div className="border-border bg-muted/40 mt-3 rounded-md border p-2 text-xs lg:text-sm">
+      <div className="mb-2 space-y-1">
+        <Label htmlFor={`google-account-${idSuffix}`} className="text-xs lg:text-sm">登録先のGoogleアカウント（メールアドレス）</Label>
+        <input
+          id={`google-account-${idSuffix}`}
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          placeholder="example@gmail.com"
+          value={googleAccount}
+          onChange={(event) => changeGoogleAccount(event.target.value)}
+          className="border-input bg-background box-border flex h-7 w-full min-w-0 rounded-md border px-2 py-1 text-sm shadow-xs lg:text-[1.09375rem]"
+        />
+        <p className={accountInvalid ? "text-destructive" : "text-muted-foreground"}>
+          {accountInvalid ? "メールアドレスの形式を確認してください。" : "この端末のブラウザにだけ保存されます。未入力なら標準のアカウントに登録されます。"}
+        </p>
+      </div>
+      <p className="text-muted-foreground mb-1.5">Googleカレンダーは1件ずつ登録してください。</p>
+      <div className="grid gap-1.5">
+        {selectedEvents.map((event) => (
+          <a
+            key={`${event.label}-${event.service.id}-${event.date}`}
+            href={buildGoogleCalendarUrl(event.date, event.service, event.origin, event.destination, event.preference, googleAccount)}
+            target="_blank"
+            rel="noreferrer"
+            className="border-border bg-background active:bg-muted inline-flex items-center justify-between gap-2 rounded-md border px-2 py-1.5"
+          >
+            <span className="min-w-0 truncate">
+              {event.label}：特急{event.service.name}{event.service.number}号（{departureAt(event.service, event.origin)}→{arrivalAt(event.service, event.destination)}）
+            </span>
+            <ExternalLink className="size-3.5 shrink-0" />
+          </a>
+        ))}
+      </div>
+      <button type="button" className="text-muted-foreground mt-2 underline underline-offset-2" onClick={downloadIcs}>
+        標準のカレンダー用(.ics)で保存
+      </button>
+    </div>
+  ) : null
 
   const actionButtons = (
     <>
@@ -573,11 +629,13 @@ export default function App() {
             <pre className="bg-muted whitespace-pre-wrap rounded-md p-2 text-sm lg:flex-1 lg:text-[1.09375rem]">{message}</pre>
             <p className="mt-3 text-xs text-muted-foreground lg:text-[0.9375rem]">ご乗車前に、JR北海道公式サイトで最新の時刻・運行情報をご確認ください。</p>
             <div className="mt-3 hidden gap-2 lg:flex">{actionButtons}</div>
+            <div className="hidden lg:block">{renderCalendarPanel("desktop")}</div>
           </CardContent>
         </Card>
       </div>
 
       <div className="bg-background/95 fixed inset-x-0 bottom-0 border-t p-2 backdrop-blur lg:hidden">
+        <div className="mx-auto max-w-md">{renderCalendarPanel("mobile")}</div>
         <div className="mx-auto flex max-w-md gap-2">{actionButtons}</div>
       </div>
     </div>

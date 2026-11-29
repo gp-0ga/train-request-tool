@@ -16,3 +16,4 @@ JR北海道の特急「おおぞら」「とかち」の乗車券・特急券手
 - iOSのICSはBlob URLへ遷移し、`download`属性を付けない。
 - GitHub Pages用の`base: '/train-request-tool/'`を維持する。
 - `?embed=1`では交通手段の切替ナビを隠す。航空券ツールの比較ページ（`/flight-request-tool/compare/`）がiframeで埋め込むため、このURL形式とパス`/train-request-tool/`を変えない。
+- カレンダー登録はGoogleカレンダーのURL（`authuser`で登録先アカウントを指定）を基本とする。メールアドレスはソースに書かず、`src/lib/googleAccount.ts`でlocalStorageに保存する（航空券ツールと同じキーを共有）。
