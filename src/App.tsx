@@ -3,6 +3,7 @@ import {
   ArrowRight,
   CalendarPlus,
   Check,
+  Columns2,
   Copy,
   ExternalLink,
   Info,
@@ -333,6 +334,9 @@ function LegEditor({
   )
 }
 
+// 比較ページ(/flight-request-tool/compare/)のiframe内では交通手段の切替ナビを隠す(?embed=1)
+const isEmbedded = new URLSearchParams(window.location.search).get("embed") === "1"
+
 export default function App() {
   const [tripType, setTripType] = useState<TripType>("roundtrip")
   const [outboundOrigin, setOutboundOrigin] = useState<StationId>("sapporo")
@@ -425,25 +429,34 @@ export default function App() {
             <TrainFront className="size-5 shrink-0 text-teal-700 lg:size-6" />
             <h1 className="text-lg font-bold lg:text-2xl">JR特急予約依頼メッセージ作成ツール</h1>
           </div>
-          <nav
-            aria-label="交通手段の切り替え"
-            className="bg-muted mx-auto mt-3 grid max-w-sm grid-cols-2 rounded-lg p-1"
-          >
-            <a
-              href="https://gp-0ga.github.io/flight-request-tool/"
-              className="text-muted-foreground hover:text-foreground flex h-9 items-center justify-center gap-2 rounded-md text-sm font-semibold transition-colors lg:text-base"
+          {!isEmbedded && (
+            <nav
+              aria-label="交通手段の切り替え"
+              className="bg-muted mx-auto mt-3 grid max-w-sm grid-cols-2 rounded-lg p-1 lg:max-w-lg lg:grid-cols-3"
             >
-              <Plane className="size-4" />
-              航空券
-            </a>
-            <span
-              aria-current="page"
-              className="bg-background flex h-9 items-center justify-center gap-2 rounded-md text-sm font-semibold shadow-sm lg:text-base"
-            >
-              <TrainFront className="size-4" />
-              JR特急
-            </span>
-          </nav>
+              <a
+                href="https://gp-0ga.github.io/flight-request-tool/"
+                className="text-muted-foreground hover:text-foreground flex h-9 items-center justify-center gap-2 rounded-md text-sm font-semibold transition-colors lg:text-base"
+              >
+                <Plane className="size-4" />
+                航空券
+              </a>
+              <span
+                aria-current="page"
+                className="bg-background flex h-9 items-center justify-center gap-2 rounded-md text-sm font-semibold shadow-sm lg:text-base"
+              >
+                <TrainFront className="size-4" />
+                JR特急
+              </span>
+              <a
+                href="https://gp-0ga.github.io/flight-request-tool/compare/"
+                className="text-muted-foreground hover:text-foreground hidden h-9 items-center justify-center gap-2 rounded-md text-sm font-semibold transition-colors lg:flex lg:text-base"
+              >
+                <Columns2 className="size-4" />
+                並べて比較
+              </a>
+            </nav>
+          )}
         </div>
       </header>
 
