@@ -21,6 +21,10 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 type StationId = "ebetsu" | "sapporo" | "shin_sapporo" | "obihiro" | "kushiro"
+// 特急が停車する駅(時刻表に載っている駅)。江別は含まない
+type TrainStationId = Exclude<StationId, "ebetsu">
+// 江別から乗る/江別で降りるとき、普通列車で行き来して特急に乗り降りする駅
+type ViaStation = "sapporo" | "shin_sapporo"
 type Direction = "eastbound" | "westbound"
 type SeatClass = "reserved" | "green"
 type SeatPosition = "window" | "aisle" | "either"
@@ -72,9 +76,10 @@ const stationLabels: Record<StationId, string> = {
   obihiro: "帯広",
   kushiro: "釧路",
 }
-// 江別は特急の停車駅ではない。JRで札幌まで乗り、札幌で特急に乗り換える乗車駅として扱う
+// 江別は特急の停車駅ではない。江別〜札幌/新札幌は普通列車(普通運賃)で移動し、
+// 札幌または新札幌で特急に乗り換える乗車駅として扱う
 const homeStations: StationId[] = ["ebetsu", "sapporo", "shin_sapporo"]
-const transferStations: Partial<Record<StationId, StationId>> = { ebetsu: "sapporo" }
+const viaStations: ViaStation[] = ["sapporo", "shin_sapporo"]
 const easternStations: StationId[] = ["obihiro", "kushiro"]
 const defaultPreference: Preference = { seatClass: "reserved", seatPosition: "window" }
 
@@ -107,31 +112,38 @@ function formatMetadataDate(value: string) {
   return value.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$1年$2月$3日")
 }
 
-// 特急の時刻を引くときに使う駅(江別→札幌のように、特急に乗り換える駅へ読み替える)
-function trainStation(station: StationId): StationId {
-  return transferStations[station] ?? station
+// 特急の時刻を引くときに使う駅(江別は、特急に乗り降りする札幌/新札幌に読み替える)
+function trainStation(station: StationId, via: ViaStation): TrainStationId {
+  return station === "ebetsu" ? via : station
 }
 
 function needsTransfer(origin: StationId, destination: StationId) {
-  return trainStation(origin) !== origin || trainStation(destination) !== destination
+  return origin === "ebetsu" || destination === "ebetsu"
 }
 
-function getStop(service: Service, station: StationId) {
-  const target = trainStation(station)
-  return service.stops.find((stop) => stop.station === target)
+// 江別を使う区間の普通列車と特急の使い分けの説明(江別を使わなければ空文字)
+function transferText(origin: StationId, destination: StationId, via: ViaStation) {
+  const label = stationLabels[via]
+  if (origin === "ebetsu") return `江別〜${label}は普通列車、${label}から特急`
+  if (destination === "ebetsu") return `${label}まで特急、${label}〜江別は普通列車`
+  return ""
 }
 
-function departureAt(service: Service, station: StationId) {
+function getStop(service: Service, station: TrainStationId) {
+  return service.stops.find((stop) => stop.station === station)
+}
+
+function departureAt(service: Service, station: TrainStationId) {
   const stop = getStop(service, station)
   return stop?.departure ?? stop?.arrival ?? null
 }
 
-function arrivalAt(service: Service, station: StationId) {
+function arrivalAt(service: Service, station: TrainStationId) {
   const stop = getStop(service, station)
   return stop?.arrival ?? stop?.departure ?? null
 }
 
-function servicesFor(origin: StationId, destination: StationId) {
+function servicesFor(origin: TrainStationId, destination: TrainStationId) {
   const direction: Direction = homeStations.includes(origin) ? "eastbound" : "westbound"
   return timetable.services
     .filter((service) => service.direction === direction)
@@ -139,11 +151,11 @@ function servicesFor(origin: StationId, destination: StationId) {
     .sort((left, right) => departureAt(left, origin)!.localeCompare(departureAt(right, origin)!))
 }
 
-function serviceLabel(service: Service, origin: StationId, destination: StationId) {
+function serviceLabel(service: Service, origin: TrainStationId, destination: TrainStationId) {
   return `${departureAt(service, origin)}発 → ${arrivalAt(service, destination)}着　${service.name}${service.number}号`
 }
 
-function servicesForPeriod(services: Service[], period: ServicePeriod, origin: StationId) {
+function servicesForPeriod(services: Service[], period: ServicePeriod, origin: TrainStationId) {
   if (period === "ALL") return services
   return services.filter((service) => {
     const hour = Number(departureAt(service, origin)?.slice(0, 2))
@@ -161,10 +173,10 @@ function preferenceLabel(preference: Preference) {
   return `${seatClass}・${positions[preference.seatPosition]}`
 }
 
-// 江別など特急の停車駅でない駅を使う場合の乗車券の説明(なければ空文字)
-function ticketNote(origin: StationId, destination: StationId) {
+// 江別を使う場合の乗車券の説明(なければ空文字)
+function ticketNote(origin: StationId, destination: StationId, via: ViaStation) {
   if (!needsTransfer(origin, destination)) return ""
-  return `乗車券: ${stationLabels[origin]}→${stationLabels[destination]}(札幌で特急に乗り換え)\n`
+  return `乗車券: ${stationLabels[origin]}→${stationLabels[destination]}(${transferText(origin, destination, via)})\n`
 }
 
 function toCalendarDate(date: string, time: string) {
@@ -177,16 +189,19 @@ function buildGoogleCalendarUrl(
   origin: StationId,
   destination: StationId,
   preference: Preference,
+  via: ViaStation,
   account: string,
 ) {
-  const title = `特急${service.name}${service.number}号 ${stationLabels[trainStation(origin)]}→${stationLabels[trainStation(destination)]}`
-  const details = `乗車券・特急券\n${ticketNote(origin, destination)}${preferenceLabel(preference)}`
+  const trainOrigin = trainStation(origin, via)
+  const trainDestination = trainStation(destination, via)
+  const title = `特急${service.name}${service.number}号 ${stationLabels[trainOrigin]}→${stationLabels[trainDestination]}`
+  const details = `乗車券・特急券\n${ticketNote(origin, destination, via)}${preferenceLabel(preference)}`
   const params = new URLSearchParams({
     action: "TEMPLATE",
     text: title,
-    dates: `${toCalendarDate(date, departureAt(service, origin)!)}/${toCalendarDate(date, arrivalAt(service, destination)!)}`,
+    dates: `${toCalendarDate(date, departureAt(service, trainOrigin)!)}/${toCalendarDate(date, arrivalAt(service, trainDestination)!)}`,
     details,
-    location: `${stationLabels[trainStation(origin)]}駅`,
+    location: `${stationLabels[trainOrigin]}駅`,
     ctz: "Asia/Tokyo",
   })
   return withGoogleAccount(`https://calendar.google.com/calendar/render?${params.toString()}`, account)
@@ -220,20 +235,23 @@ function buildIcs(
     destination: StationId
     preference: Preference
   }>,
+  via: ViaStation,
 ) {
   const now = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z")
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//train-request-tool//JA", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"]
   for (const event of events) {
-    const title = `特急${event.service.name}${event.service.number}号 ${stationLabels[trainStation(event.origin)]}→${stationLabels[trainStation(event.destination)]}`
+    const trainOrigin = trainStation(event.origin, via)
+    const trainDestination = trainStation(event.destination, via)
+    const title = `特急${event.service.name}${event.service.number}号 ${stationLabels[trainOrigin]}→${stationLabels[trainDestination]}`
     lines.push(
       "BEGIN:VEVENT",
       `UID:${crypto.randomUUID()}@train-request-tool`,
       `DTSTAMP:${now}`,
-      `DTSTART;TZID=Asia/Tokyo:${toCalendarDate(event.date, departureAt(event.service, event.origin)!)}`,
-      `DTEND;TZID=Asia/Tokyo:${toCalendarDate(event.date, arrivalAt(event.service, event.destination)!)}`,
+      `DTSTART;TZID=Asia/Tokyo:${toCalendarDate(event.date, departureAt(event.service, trainOrigin)!)}`,
+      `DTEND;TZID=Asia/Tokyo:${toCalendarDate(event.date, arrivalAt(event.service, trainDestination)!)}`,
       `SUMMARY:${escapeIcs(title)}`,
-      `DESCRIPTION:${escapeIcs(`乗車券・特急券\n${ticketNote(event.origin, event.destination)}${preferenceLabel(event.preference)}`)}`,
-      `LOCATION:${escapeIcs(`${stationLabels[trainStation(event.origin)]}駅`)}`,
+      `DESCRIPTION:${escapeIcs(`乗車券・特急券\n${ticketNote(event.origin, event.destination, via)}${preferenceLabel(event.preference)}`)}`,
+      `LOCATION:${escapeIcs(`${stationLabels[trainOrigin]}駅`)}`,
       "END:VEVENT",
     )
   }
@@ -279,6 +297,7 @@ function LegEditor({
   date,
   origin,
   destination,
+  via,
   services,
   selection,
   onSelectionChange,
@@ -288,11 +307,14 @@ function LegEditor({
   date: string
   origin: StationId
   destination: StationId
+  via: ViaStation
   services: Service[]
   selection: LegSelection
   onSelectionChange: (value: LegSelection) => void
 }) {
-  const displayedServices = servicesForPeriod(services, selection.period, origin)
+  const trainOrigin = trainStation(origin, via)
+  const trainDestination = trainStation(destination, via)
+  const displayedServices = servicesForPeriod(services, selection.period, trainOrigin)
   return (
     <div className="space-y-2">
       <div>
@@ -303,7 +325,7 @@ function LegEditor({
       </div>
       {needsTransfer(origin, destination) && (
         <p className="text-muted-foreground text-xs lg:text-[0.9375rem]">
-          江別〜札幌はJRで移動し、札幌で特急に乗り換えます（下の時刻は特急の札幌発着）
+          {transferText(origin, destination, via)}（下の時刻は特急の{stationLabels[via]}発着）
         </p>
       )}
       <div className="flex gap-2">
@@ -315,7 +337,7 @@ function LegEditor({
             className="lg:text-base"
             variant={selection.period === period ? "default" : "outline"}
             onClick={() => {
-              const nextServices = servicesForPeriod(services, period, origin)
+              const nextServices = servicesForPeriod(services, period, trainOrigin)
               onSelectionChange({
                 ...selection,
                 period,
@@ -333,7 +355,7 @@ function LegEditor({
         <Select value={selection.serviceId} onValueChange={(serviceId) => onSelectionChange({ ...selection, serviceId })}>
           <SelectTrigger id={`${id}-service`} className="w-full min-w-0 lg:text-[1.09375rem]" size="sm"><SelectValue placeholder="列車を選択" /></SelectTrigger>
           <SelectContent>
-            {displayedServices.map((service) => <SelectItem key={service.id} value={service.id}>{serviceLabel(service, origin, destination)}</SelectItem>)}
+            {displayedServices.map((service) => <SelectItem key={service.id} value={service.id}>{serviceLabel(service, trainOrigin, trainDestination)}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
@@ -379,22 +401,29 @@ export default function App() {
   const [copied, setCopied] = useState(false)
   const [showCalendarPanel, setShowCalendarPanel] = useState(false)
   const [googleAccount, setGoogleAccount] = useState(loadGoogleAccount)
+  const [via, setVia] = useState<ViaStation>("sapporo")
 
   const inboundOrigin = inboundStations?.origin ?? outboundDestination
   const inboundDestination = inboundStations?.destination ?? outboundOrigin
-  const outboundServices = useMemo(() => servicesFor(outboundOrigin, outboundDestination), [outboundOrigin, outboundDestination])
-  const inboundServices = useMemo(() => servicesFor(inboundOrigin, inboundDestination), [inboundOrigin, inboundDestination])
+  // 江別は特急の停車駅ではないので、時刻は特急に乗り降りする駅(札幌/新札幌)で引く
+  const outboundTrainOrigin = trainStation(outboundOrigin, via)
+  const outboundTrainDestination = trainStation(outboundDestination, via)
+  const inboundTrainOrigin = trainStation(inboundOrigin, via)
+  const inboundTrainDestination = trainStation(inboundDestination, via)
+  const usesEbetsu = [outboundOrigin, outboundDestination, ...(tripType === "roundtrip" ? [inboundOrigin, inboundDestination] : [])].includes("ebetsu")
+  const outboundServices = useMemo(() => servicesFor(outboundTrainOrigin, outboundTrainDestination), [outboundTrainOrigin, outboundTrainDestination])
+  const inboundServices = useMemo(() => servicesFor(inboundTrainOrigin, inboundTrainDestination), [inboundTrainOrigin, inboundTrainDestination])
 
   useEffect(() => {
-    setOutbound((current) => servicesForPeriod(outboundServices, current.period, outboundOrigin).some((service) => service.id === current.serviceId)
+    setOutbound((current) => servicesForPeriod(outboundServices, current.period, outboundTrainOrigin).some((service) => service.id === current.serviceId)
       ? current
-      : { ...current, serviceId: servicesForPeriod(outboundServices, current.period, outboundOrigin)[0]?.id ?? "" })
-  }, [outboundServices, outboundOrigin])
+      : { ...current, serviceId: servicesForPeriod(outboundServices, current.period, outboundTrainOrigin)[0]?.id ?? "" })
+  }, [outboundServices, outboundTrainOrigin])
   useEffect(() => {
-    setInbound((current) => servicesForPeriod(inboundServices, current.period, inboundOrigin).some((service) => service.id === current.serviceId)
+    setInbound((current) => servicesForPeriod(inboundServices, current.period, inboundTrainOrigin).some((service) => service.id === current.serviceId)
       ? current
-      : { ...current, serviceId: servicesForPeriod(inboundServices, current.period, inboundOrigin)[0]?.id ?? "" })
-  }, [inboundServices, inboundOrigin])
+      : { ...current, serviceId: servicesForPeriod(inboundServices, current.period, inboundTrainOrigin)[0]?.id ?? "" })
+  }, [inboundServices, inboundTrainOrigin])
 
   const message = useMemo(() => {
     const lines = ["お疲れ様です。", "以下のJR乗車券・特急券の手配をお願いします。", ""]
@@ -402,9 +431,11 @@ export default function App() {
       const service = services.find((candidate) => candidate.id === selection.serviceId)
       const transfer = needsTransfer(origin, destination)
       lines.push(`【${title}】`, formatDateJp(date))
-      if (transfer) lines.push(`乗車券：${stationLabels[origin]} → ${stationLabels[destination]}（札幌で特急に乗り換え）`)
+      const trainOrigin = trainStation(origin, via)
+      const trainDestination = trainStation(destination, via)
+      if (transfer) lines.push(`乗車券：${stationLabels[origin]} → ${stationLabels[destination]}（${transferText(origin, destination, via)}）`)
       if (service) {
-        lines.push(`${transfer ? "特急券：" : ""}${stationLabels[trainStation(origin)]} ${departureAt(service, origin)}発 → ${stationLabels[trainStation(destination)]} ${arrivalAt(service, destination)}着`)
+        lines.push(`${transfer ? "特急券：" : ""}${stationLabels[trainOrigin]} ${departureAt(service, trainOrigin)}発 → ${stationLabels[trainDestination]} ${arrivalAt(service, trainDestination)}着`)
         lines.push(`特急${service.name}${service.number}号`, preferenceLabel(selection.preference))
       } else lines.push("列車未選択")
     }
@@ -443,7 +474,7 @@ export default function App() {
   // 予備: iPhone/Mac標準のカレンダーなどGoogle以外へ取り込みたい場合の.ics
   function downloadIcs() {
     if (selectedEvents.length === 0) return
-    const blob = new Blob([buildIcs(selectedEvents)], { type: "text/calendar;charset=utf-8" })
+    const blob = new Blob([buildIcs(selectedEvents, via)], { type: "text/calendar;charset=utf-8" })
     const url = URL.createObjectURL(blob)
     // iOSはdownload属性を付けずBlob URLへ遷移するとカレンダー追加画面が開く
     if (isIos()) window.location.href = url
@@ -486,13 +517,13 @@ export default function App() {
         {selectedEvents.map((event) => (
           <a
             key={`${event.label}-${event.service.id}-${event.date}`}
-            href={buildGoogleCalendarUrl(event.date, event.service, event.origin, event.destination, event.preference, googleAccount)}
+            href={buildGoogleCalendarUrl(event.date, event.service, event.origin, event.destination, event.preference, via, googleAccount)}
             target="_blank"
             rel="noreferrer"
             className="border-border bg-background active:bg-muted inline-flex items-center justify-between gap-2 rounded-md border px-2 py-1.5"
           >
             <span className="min-w-0 truncate">
-              {event.label}：特急{event.service.name}{event.service.number}号（{departureAt(event.service, event.origin)}→{arrivalAt(event.service, event.destination)}）
+              {event.label}：特急{event.service.name}{event.service.number}号（{departureAt(event.service, trainStation(event.origin, via))}→{arrivalAt(event.service, trainStation(event.destination, via))}）
             </span>
             <ExternalLink className="size-3.5 shrink-0" />
           </a>
@@ -594,8 +625,21 @@ export default function App() {
               <StationSelect id="outbound-destination" label="降車駅" value={outboundDestination} options={easternStations} onChange={setOutboundDestination} />
             </div>
 
+            {usesEbetsu && (
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="text-muted-foreground text-xs lg:text-[0.9375rem]">江別〜は普通列車。特急に乗る駅</span>
+                <div className="flex gap-2">
+                  {viaStations.map((station) => (
+                    <Button key={station} type="button" size="sm" className="lg:text-base" variant={via === station ? "default" : "outline"} onClick={() => setVia(station)}>
+                      {stationLabels[station]}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <section className="space-y-3 border-t pt-3">
-              <LegEditor id="outbound" title="往路" date={departureDate} origin={outboundOrigin} destination={outboundDestination} services={outboundServices} selection={outbound} onSelectionChange={setOutbound} />
+              <LegEditor id="outbound" title="往路" date={departureDate} origin={outboundOrigin} destination={outboundDestination} via={via} services={outboundServices} selection={outbound} onSelectionChange={setOutbound} />
             </section>
 
             {tripType === "roundtrip" && (
@@ -617,7 +661,7 @@ export default function App() {
                     <Plus />帰りの駅を個別に変更
                   </Button>
                 )}
-                <LegEditor id="inbound" title="復路" date={returnDate} origin={inboundOrigin} destination={inboundDestination} services={inboundServices} selection={inbound} onSelectionChange={setInbound} />
+                <LegEditor id="inbound" title="復路" date={returnDate} origin={inboundOrigin} destination={inboundDestination} via={via} services={inboundServices} selection={inbound} onSelectionChange={setInbound} />
               </section>
             )}
           </CardContent>
