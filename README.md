@@ -12,6 +12,7 @@
 - Teams貼り付け用メッセージのコピー
 - Googleカレンダー／iPhoneカレンダー登録
 - ダイヤ確認日と公式確認リンクの表示
+- PCで航空券ツールと左右に並べて比較（https://gp-0ga.github.io/flight-request-tool/compare/ 。`?embed=1`で切替ナビを隠す）
 
 ## 開発
 
