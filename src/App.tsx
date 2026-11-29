@@ -16,7 +16,6 @@ import {
 import timetableData from "@/data/timetable.json"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
@@ -74,6 +73,11 @@ const stationLabels: Record<StationId, string> = {
 const homeStations: StationId[] = ["sapporo", "shin_sapporo"]
 const easternStations: StationId[] = ["obihiro", "kushiro"]
 const defaultPreference: Preference = { seatClass: "reserved", seatPosition: "window" }
+
+// 航空券ツール(flight-request-tool)と体裁を揃えるための共通クラス
+const dateInputClass =
+  "border-input bg-transparent box-border flex h-7 w-full min-w-0 rounded-md border px-2 py-1 text-sm shadow-xs lg:text-[1.09375rem] [&::-webkit-calendar-picker-indicator]:ml-auto [&::-webkit-calendar-picker-indicator]:mr-0"
+const secondaryActionButtonClass = "h-7 w-[10.625rem] gap-1.5 active:bg-muted lg:w-[12.25rem] lg:text-[0.9375rem]"
 
 function dateForInput(offsetDays = 0) {
   const date = new Date()
@@ -239,9 +243,9 @@ function StationSelect({
 }) {
   return (
     <div className="min-w-0 flex-1 space-y-1">
-      <Label htmlFor={id} className="text-xs lg:text-sm">{label}</Label>
+      <Label htmlFor={id} className="text-xs lg:text-[0.9375rem]">{label}</Label>
       <Select value={value} onValueChange={(next) => onChange(next as StationId)}>
-        <SelectTrigger id={id} className="w-full min-w-0" size="sm">
+        <SelectTrigger id={id} className="w-full min-w-0 lg:text-[1.09375rem]" size="sm">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -255,6 +259,7 @@ function StationSelect({
 function LegEditor({
   id,
   title,
+  date,
   origin,
   destination,
   services,
@@ -263,6 +268,7 @@ function LegEditor({
 }: {
   id: string
   title: string
+  date: string
   origin: StationId
   destination: StationId
   services: Service[]
@@ -271,10 +277,12 @@ function LegEditor({
 }) {
   const displayedServices = servicesForPeriod(services, selection.period, origin)
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold lg:text-base">{title}</h3>
-        <span className="text-muted-foreground text-sm">{stationLabels[origin]} → {stationLabels[destination]}</span>
+    <div className="space-y-2">
+      <div>
+        <p className="text-sm font-semibold lg:text-[1.09375rem]">{title}</p>
+        <span className="text-muted-foreground text-xs lg:text-[0.9375rem]">
+          {formatDateJp(date)} {stationLabels[origin]} → {stationLabels[destination]}
+        </span>
       </div>
       <div className="flex gap-2">
         {(["ALL", "AM", "PM"] as const).map((period) => (
@@ -301,17 +309,17 @@ function LegEditor({
       </div>
       <div>
         <Select value={selection.serviceId} onValueChange={(serviceId) => onSelectionChange({ ...selection, serviceId })}>
-          <SelectTrigger id={`${id}-service`} className="w-full min-w-0" size="sm"><SelectValue placeholder="列車を選択" /></SelectTrigger>
+          <SelectTrigger id={`${id}-service`} className="w-full min-w-0 lg:text-[1.09375rem]" size="sm"><SelectValue placeholder="列車を選択" /></SelectTrigger>
           <SelectContent>
             {displayedServices.map((service) => <SelectItem key={service.id} value={service.id}>{serviceLabel(service, origin, destination)}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-2">
         <div className="min-w-0 space-y-1">
-          <Label htmlFor={`${id}-class`} className="text-xs lg:text-sm">座席種別</Label>
+          <Label htmlFor={`${id}-class`} className="text-xs lg:text-[0.9375rem]">座席種別</Label>
           <Select value={selection.preference.seatClass} onValueChange={(seatClass) => onSelectionChange({ ...selection, preference: { ...selection.preference, seatClass: seatClass as SeatClass } })}>
-            <SelectTrigger id={`${id}-class`} className="w-full min-w-0" size="sm"><SelectValue /></SelectTrigger>
+            <SelectTrigger id={`${id}-class`} className="w-full min-w-0 lg:text-[1.09375rem]" size="sm"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="reserved">指定席</SelectItem>
               <SelectItem value="green">グリーン車</SelectItem>
@@ -319,9 +327,9 @@ function LegEditor({
           </Select>
         </div>
         <div className="min-w-0 space-y-1">
-          <Label htmlFor={`${id}-position`} className="text-xs lg:text-sm">座席位置</Label>
+          <Label htmlFor={`${id}-position`} className="text-xs lg:text-[0.9375rem]">座席位置</Label>
           <Select value={selection.preference.seatPosition} onValueChange={(seatPosition) => onSelectionChange({ ...selection, preference: { ...selection.preference, seatPosition: seatPosition as SeatPosition } })}>
-            <SelectTrigger id={`${id}-position`} className="w-full min-w-0" size="sm"><SelectValue /></SelectTrigger>
+            <SelectTrigger id={`${id}-position`} className="w-full min-w-0 lg:text-[1.09375rem]" size="sm"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="window">窓側</SelectItem>
               <SelectItem value="aisle">通路側</SelectItem>
@@ -416,19 +424,25 @@ export default function App() {
 
   const actionButtons = (
     <>
-      <Button type="button" className="flex-1" onClick={copyMessage}>{copied ? <Check /> : <Copy />}{copied ? "コピーしました" : "メッセージをコピー"}</Button>
-      <Button type="button" variant="outline" className="flex-1" disabled={selectedEvents.length === 0} onClick={addToCalendar}><CalendarPlus />カレンダー登録</Button>
+      <Button type="button" size="sm" className="flex-1 gap-1.5 lg:text-[1.09375rem]" onClick={copyMessage}>
+        {copied ? <Check /> : <Copy />}
+        {copied ? "コピーしました" : "メッセージをコピー"}
+      </Button>
+      <Button type="button" variant="outline" size="sm" className="gap-1.5 active:bg-muted lg:text-[1.09375rem]" disabled={selectedEvents.length === 0} onClick={addToCalendar}>
+        <CalendarPlus />
+        カレンダーに登録
+      </Button>
     </>
   )
 
   return (
-    <div className="min-h-dvh bg-gradient-to-b from-teal-50 to-background pb-24 lg:pb-8">
-      <header className="border-b bg-white/90 backdrop-blur">
-        <div className="mx-auto max-w-6xl px-4 py-4 text-center">
-          <div className="flex items-center justify-center gap-3">
-            <TrainFront className="size-5 shrink-0 text-teal-700 lg:size-6" />
-            <h1 className="text-lg font-bold lg:text-2xl">JR特急予約依頼メッセージ作成ツール</h1>
-          </div>
+    <div className="bg-background min-h-svh">
+      <div className={`mx-auto space-y-3 p-3 pb-20 lg:max-w-[70rem] lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-4 lg:space-y-0 lg:pb-3 ${isEmbedded ? "max-w-2xl" : "max-w-md"}`}>
+        <header className="text-center lg:col-span-2">
+          <h1 className="inline-flex items-center justify-center gap-1.5 text-base font-bold lg:text-xl">
+            <TrainFront className="size-4 lg:size-5" />
+            JR特急予約依頼メッセージ作成
+          </h1>
           {!isEmbedded && (
             <nav
               aria-label="交通手段の切り替え"
@@ -457,86 +471,89 @@ export default function App() {
               </a>
             </nav>
           )}
-        </div>
-      </header>
+        </header>
 
-      <main className="mx-auto max-w-6xl space-y-4 px-4 py-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-sm">
-          <span className="flex items-center gap-1.5"><Info className="size-4 text-teal-700" />ダイヤ確認日：{formatMetadataDate(timetable.metadata.checkedAt)}</span>
-          <div className="flex gap-3">
-            <a href={timetable.metadata.officialSearchUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-teal-800 underline underline-offset-2">公式時刻検索<ExternalLink className="size-3.5" /></a>
-            <a href={timetable.metadata.operationInfoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-teal-800 underline underline-offset-2">運行情報<ExternalLink className="size-3.5" /></a>
+        <div className="border-foreground/20 bg-muted/40 rounded-md border px-3 py-2 text-xs leading-none lg:col-span-2 lg:text-sm">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <Info className="size-3.5 shrink-0 lg:size-4" />
+              <span className="truncate">ダイヤ確認日：{formatMetadataDate(timetable.metadata.checkedAt)}</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:justify-end">
+              <a href={timetable.metadata.officialSearchUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-muted-foreground underline underline-offset-2">公式時刻検索<ExternalLink className="size-3" /></a>
+              <a href={timetable.metadata.operationInfoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-muted-foreground underline underline-offset-2">運行情報<ExternalLink className="size-3" /></a>
+            </div>
           </div>
         </div>
 
-        <div className="grid items-stretch gap-4 lg:grid-cols-[1.05fr_0.95fr]">
-          <Card className="gap-3 py-3">
-            <CardContent className="space-y-3 px-3">
-              <div className="flex gap-2">
-                <Button type="button" className="flex-1 lg:text-base" size="sm" variant={tripType === "roundtrip" ? "default" : "outline"} onClick={() => setTripType("roundtrip")}>往復</Button>
-                <Button type="button" className="flex-1 lg:text-base" size="sm" variant={tripType === "oneway" ? "default" : "outline"} onClick={() => setTripType("oneway")}>片道</Button>
+        <Card className="gap-3 py-3">
+          <CardContent className="space-y-3 px-3">
+            <div className="flex gap-2">
+              <Button type="button" className="flex-1 lg:text-base" size="sm" variant={tripType === "roundtrip" ? "default" : "outline"} onClick={() => setTripType("roundtrip")}>往復</Button>
+              <Button type="button" className="flex-1 lg:text-base" size="sm" variant={tripType === "oneway" ? "default" : "outline"} onClick={() => setTripType("oneway")}>片道</Button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="min-w-0 space-y-1">
+                <Label htmlFor="departure-date" className="text-xs lg:text-[0.9375rem]">出発日</Label>
+                <input id="departure-date" type="date" value={departureDate} onChange={(event) => setDepartureDate(event.target.value)} className={dateInputClass} />
               </div>
-
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <div className="min-w-0 space-y-1">
-                  <Label htmlFor="departure-date" className="text-xs lg:text-sm">出発日</Label>
-                  <Input id="departure-date" type="date" value={departureDate} onChange={(event) => setDepartureDate(event.target.value)} className="h-7 min-w-0 px-2 py-1 text-sm lg:text-base" />
-                </div>
-                {tripType === "roundtrip" && (
-                  <div className="min-w-0 space-y-1">
-                    <Label htmlFor="return-date" className="text-xs lg:text-sm">帰着日</Label>
-                    <Input id="return-date" type="date" value={returnDate} onChange={(event) => setReturnDate(event.target.value)} className="h-7 min-w-0 px-2 py-1 text-sm lg:text-base" />
-                  </div>
-                )}
-              </div>
-
-              <div className="flex min-w-0 items-end gap-2">
-                <StationSelect id="outbound-origin" label="乗車駅" value={outboundOrigin} options={homeStations} onChange={setOutboundOrigin} />
-                <ArrowRight className="mb-1 size-5 shrink-0 text-muted-foreground" />
-                <StationSelect id="outbound-destination" label="降車駅" value={outboundDestination} options={easternStations} onChange={setOutboundDestination} />
-              </div>
-
-              <section className="space-y-3 border-t pt-3">
-                <LegEditor id="outbound" title="往路" origin={outboundOrigin} destination={outboundDestination} services={outboundServices} selection={outbound} onSelectionChange={setOutbound} />
-              </section>
-
               {tripType === "roundtrip" && (
-                <section className="space-y-3 border-t pt-3">
-                  {inboundStations ? (
-                    <div className="rounded-lg border bg-muted/30 p-3">
-                      <div className="mb-3 flex items-center justify-between">
-                        <span className="text-sm font-medium">帰りの駅を個別に選択</span>
-                        <Button type="button" variant="ghost" size="icon-sm" onClick={() => setInboundStations(null)} aria-label="帰りの駅の個別設定を解除"><X /></Button>
-                      </div>
-                      <div className="flex min-w-0 items-end gap-2">
-                        <StationSelect id="inbound-origin" label="復路の乗車駅" value={inboundStations.origin} options={easternStations} onChange={(origin) => setInboundStations({ ...inboundStations, origin })} />
-                        <ArrowRight className="mb-2.5 size-5 shrink-0 text-muted-foreground" />
-                        <StationSelect id="inbound-destination" label="復路の降車駅" value={inboundStations.destination} options={homeStations} onChange={(destination) => setInboundStations({ ...inboundStations, destination })} />
-                      </div>
-                    </div>
-                  ) : (
-                    <Button type="button" variant="outline" size="sm" onClick={() => setInboundStations({ origin: outboundDestination, destination: outboundOrigin })}>
-                      <Plus />帰りの駅を個別に変更
-                    </Button>
-                  )}
-                  <LegEditor id="inbound" title="復路" origin={inboundOrigin} destination={inboundDestination} services={inboundServices} selection={inbound} onSelectionChange={setInbound} />
-                </section>
+                <div className="min-w-0 space-y-1">
+                  <Label htmlFor="return-date" className="text-xs lg:text-[0.9375rem]">帰着日</Label>
+                  <input id="return-date" type="date" value={returnDate} onChange={(event) => setReturnDate(event.target.value)} className={dateInputClass} />
+                </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
 
-          <Card className="lg:flex lg:flex-col">
-            <CardHeader><CardTitle>メッセージプレビュー</CardTitle></CardHeader>
-            <CardContent className="lg:flex lg:flex-1 lg:flex-col">
-              <pre className="min-h-80 flex-1 whitespace-pre-wrap rounded-lg bg-muted p-4 font-sans text-sm leading-relaxed text-foreground lg:text-base">{message}</pre>
-              <p className="mt-3 text-xs text-muted-foreground">ご乗車前に、JR北海道公式サイトで最新の時刻・運行情報をご確認ください。</p>
-              <div className="mt-4 hidden gap-2 lg:flex">{actionButtons}</div>
-            </CardContent>
-          </Card>
-        </div>
-      </main>
+            <div className="flex min-w-0 items-end gap-2">
+              <StationSelect id="outbound-origin" label="乗車駅" value={outboundOrigin} options={homeStations} onChange={setOutboundOrigin} />
+              <ArrowRight className="mb-1 size-5 shrink-0 text-muted-foreground" />
+              <StationSelect id="outbound-destination" label="降車駅" value={outboundDestination} options={easternStations} onChange={setOutboundDestination} />
+            </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 flex gap-2 border-t bg-white/95 p-3 shadow-lg backdrop-blur lg:hidden">{actionButtons}</div>
+            <section className="space-y-3 border-t pt-3">
+              <LegEditor id="outbound" title="往路" date={departureDate} origin={outboundOrigin} destination={outboundDestination} services={outboundServices} selection={outbound} onSelectionChange={setOutbound} />
+            </section>
+
+            {tripType === "roundtrip" && (
+              <section className="space-y-3 border-t pt-3">
+                {inboundStations ? (
+                  <div className="rounded-lg border bg-muted/30 p-3">
+                    <div className="mb-3 flex items-center justify-between">
+                      <span className="text-sm font-medium">帰りの駅を個別に選択</span>
+                      <Button type="button" variant="ghost" size="icon-sm" onClick={() => setInboundStations(null)} aria-label="帰りの駅の個別設定を解除"><X /></Button>
+                    </div>
+                    <div className="flex min-w-0 items-end gap-2">
+                      <StationSelect id="inbound-origin" label="復路の乗車駅" value={inboundStations.origin} options={easternStations} onChange={(origin) => setInboundStations({ ...inboundStations, origin })} />
+                      <ArrowRight className="mb-2.5 size-5 shrink-0 text-muted-foreground" />
+                      <StationSelect id="inbound-destination" label="復路の降車駅" value={inboundStations.destination} options={homeStations} onChange={(destination) => setInboundStations({ ...inboundStations, destination })} />
+                    </div>
+                  </div>
+                ) : (
+                  <Button type="button" variant="outline" size="sm" className={secondaryActionButtonClass} onClick={() => setInboundStations({ origin: outboundDestination, destination: outboundOrigin })}>
+                    <Plus />帰りの駅を個別に変更
+                  </Button>
+                )}
+                <LegEditor id="inbound" title="復路" date={returnDate} origin={inboundOrigin} destination={inboundDestination} services={inboundServices} selection={inbound} onSelectionChange={setInbound} />
+              </section>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="gap-2 py-3 lg:flex lg:h-full lg:flex-col">
+          <CardHeader className="px-3"><CardTitle className="text-sm lg:text-[1.09375rem]">メッセージプレビュー</CardTitle></CardHeader>
+          <CardContent className="px-3 lg:flex lg:flex-1 lg:flex-col">
+            <pre className="bg-muted whitespace-pre-wrap rounded-md p-2 text-sm lg:flex-1 lg:text-[1.09375rem]">{message}</pre>
+            <p className="mt-3 text-xs text-muted-foreground lg:text-[0.9375rem]">ご乗車前に、JR北海道公式サイトで最新の時刻・運行情報をご確認ください。</p>
+            <div className="mt-3 hidden gap-2 lg:flex">{actionButtons}</div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="bg-background/95 fixed inset-x-0 bottom-0 border-t p-2 backdrop-blur lg:hidden">
+        <div className="mx-auto flex max-w-md gap-2">{actionButtons}</div>
+      </div>
     </div>
   )
 }
