@@ -551,7 +551,7 @@ export default function App() {
   return (
     <div className="bg-background min-h-svh">
       <div className={`mx-auto space-y-3 p-3 pb-20 lg:max-w-[70rem] lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-4 lg:space-y-0 lg:pb-3 ${isEmbedded ? "max-w-2xl" : "max-w-md"}`}>
-        <header className="text-center lg:col-span-2">
+        <header data-align="header" className="text-center lg:col-span-2">
           <h1 className="inline-flex items-center justify-center gap-1.5 text-base font-bold lg:text-xl">
             <TrainFront className="size-4 lg:size-5" />
             JR特急券予約依頼メッセージ作成
@@ -586,7 +586,7 @@ export default function App() {
           )}
         </header>
 
-        <div className="border-foreground/20 bg-muted/40 rounded-md border px-3 py-2 text-xs leading-none lg:col-span-2 lg:text-sm">
+        <div data-align="notice" className="border-foreground/20 bg-muted/40 rounded-md border px-3 py-2 text-xs leading-none lg:col-span-2 lg:text-sm">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-1.5">
               <Info className="size-3.5 shrink-0 lg:size-4" />
@@ -599,7 +599,7 @@ export default function App() {
           </div>
         </div>
 
-        <Card className="gap-3 py-3">
+        <Card data-align="form" className="gap-3 py-3">
           <CardContent className="space-y-3 px-3">
             <div className="flex gap-2">
               <Button type="button" className="flex-1 lg:text-base" size="sm" variant={tripType === "roundtrip" ? "default" : "outline"} onClick={() => setTripType("roundtrip")}>往復</Button>
@@ -667,11 +667,10 @@ export default function App() {
           </CardContent>
         </Card>
 
-        <Card className="gap-2 py-3 lg:flex lg:h-full lg:flex-col">
+        <Card data-align="preview" className="flex h-full flex-col gap-2 py-3">
           <CardHeader className="px-3"><CardTitle className="text-sm lg:text-[1.09375rem]">メッセージプレビュー</CardTitle></CardHeader>
-          <CardContent className="px-3 lg:flex lg:flex-1 lg:flex-col">
-            <pre className="bg-muted whitespace-pre-wrap rounded-md p-2 text-sm lg:flex-1 lg:text-[1.09375rem]">{message}</pre>
-            <p className="mt-3 text-xs text-muted-foreground lg:text-[0.9375rem]">ご乗車前に、JR北海道公式サイトで最新の時刻・運行情報をご確認ください。</p>
+          <CardContent className="flex flex-1 flex-col px-3">
+            <pre className="bg-muted flex-1 whitespace-pre-wrap rounded-md p-2 text-sm lg:text-[1.09375rem]">{message}</pre>
             <div className="mt-3 hidden gap-2 lg:flex">{actionButtons}</div>
             <div className="hidden lg:block">{renderCalendarPanel("desktop")}</div>
           </CardContent>
