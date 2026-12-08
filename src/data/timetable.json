@@ -2,10 +2,10 @@
   "metadata": {
     "schemaVersion": 1,
     "effectiveFrom": "2026-03-14",
-    "checkedAt": "2026-09-22",
+    "checkedAt": "2026-12-08",
     "officialSearchUrl": "https://jrhokkaidonorikae.com/ekihatsu/ekihatsu.php?node=%E6%9C%AD%E5%B9%8C&linename=%EF%BC%AA%EF%BC%B2%E5%8D%83%E6%AD%B3%E7%B7%9A&directionname=%E5%8D%83%E6%AD%B3%E3%83%BB%E6%96%B0%E5%8D%83%E6%AD%B3%E7%A9%BA%E6%B8%AF&next_node_id=4213",
     "operationInfoUrl": "https://www3.jrhokkaido.co.jp/trainlocation/",
-    "sourceNote": "JR北海道公式の駅発時刻表（JR時刻表2026年9月号準拠）で札幌・新札幌・帯広の対象列車を確認。乗車前に公式時刻・運行情報を再確認してください。"
+    "sourceNote": "2026年12月8日表示のJR北海道公式列車別時刻表でおおぞら・とかち・北斗の定期列車を確認。北斗の新函館北斗着時刻はJR線ご利用案内の2026年10月時刻表とも照合。乗車前に公式時刻・運行情報を再確認してください。"
   },
   "services": [
     {
@@ -649,6 +649,710 @@
           "label": "釧路",
           "arrival": null,
           "departure": "19:00"
+        }
+      ]
+    },
+    {
+      "id": "hokuto-2",
+      "name": "北斗",
+      "number": 2,
+      "direction": "eastbound",
+      "stops": [
+        {
+          "station": "sapporo",
+          "label": "札幌",
+          "arrival": null,
+          "departure": "06:00"
+        },
+        {
+          "station": "shin_sapporo",
+          "label": "新札幌",
+          "arrival": null,
+          "departure": "06:08"
+        },
+        {
+          "station": "shin_hakodate_hokuto",
+          "label": "新函館北斗",
+          "arrival": "09:15",
+          "departure": "09:16"
+        },
+        {
+          "station": "hakodate",
+          "label": "函館",
+          "arrival": "09:29",
+          "departure": null
+        }
+      ]
+    },
+    {
+      "id": "hokuto-4",
+      "name": "北斗",
+      "number": 4,
+      "direction": "eastbound",
+      "stops": [
+        {
+          "station": "sapporo",
+          "label": "札幌",
+          "arrival": null,
+          "departure": "06:53"
+        },
+        {
+          "station": "shin_sapporo",
+          "label": "新札幌",
+          "arrival": null,
+          "departure": "07:02"
+        },
+        {
+          "station": "shin_hakodate_hokuto",
+          "label": "新函館北斗",
+          "arrival": "10:23",
+          "departure": "10:24"
+        },
+        {
+          "station": "hakodate",
+          "label": "函館",
+          "arrival": "10:38",
+          "departure": null
+        }
+      ]
+    },
+    {
+      "id": "hokuto-6",
+      "name": "北斗",
+      "number": 6,
+      "direction": "eastbound",
+      "stops": [
+        {
+          "station": "sapporo",
+          "label": "札幌",
+          "arrival": null,
+          "departure": "08:43"
+        },
+        {
+          "station": "shin_sapporo",
+          "label": "新札幌",
+          "arrival": null,
+          "departure": "08:51"
+        },
+        {
+          "station": "shin_hakodate_hokuto",
+          "label": "新函館北斗",
+          "arrival": "12:17",
+          "departure": "12:18"
+        },
+        {
+          "station": "hakodate",
+          "label": "函館",
+          "arrival": "12:33",
+          "departure": null
+        }
+      ]
+    },
+    {
+      "id": "hokuto-8",
+      "name": "北斗",
+      "number": 8,
+      "direction": "eastbound",
+      "stops": [
+        {
+          "station": "sapporo",
+          "label": "札幌",
+          "arrival": null,
+          "departure": "09:45"
+        },
+        {
+          "station": "shin_sapporo",
+          "label": "新札幌",
+          "arrival": null,
+          "departure": "09:54"
+        },
+        {
+          "station": "shin_hakodate_hokuto",
+          "label": "新函館北斗",
+          "arrival": "13:18",
+          "departure": "13:19"
+        },
+        {
+          "station": "hakodate",
+          "label": "函館",
+          "arrival": "13:35",
+          "departure": null
+        }
+      ]
+    },
+    {
+      "id": "hokuto-10",
+      "name": "北斗",
+      "number": 10,
+      "direction": "eastbound",
+      "stops": [
+        {
+          "station": "sapporo",
+          "label": "札幌",
+          "arrival": null,
+          "departure": "10:56"
+        },
+        {
+          "station": "shin_sapporo",
+          "label": "新札幌",
+          "arrival": null,
+          "departure": "11:05"
+        },
+        {
+          "station": "shin_hakodate_hokuto",
+          "label": "新函館北斗",
+          "arrival": "14:25",
+          "departure": "14:26"
+        },
+        {
+          "station": "hakodate",
+          "label": "函館",
+          "arrival": "14:40",
+          "departure": null
+        }
+      ]
+    },
+    {
+      "id": "hokuto-12",
+      "name": "北斗",
+      "number": 12,
+      "direction": "eastbound",
+      "stops": [
+        {
+          "station": "sapporo",
+          "label": "札幌",
+          "arrival": null,
+          "departure": "12:09"
+        },
+        {
+          "station": "shin_sapporo",
+          "label": "新札幌",
+          "arrival": null,
+          "departure": "12:19"
+        },
+        {
+          "station": "shin_hakodate_hokuto",
+          "label": "新函館北斗",
+          "arrival": "15:52",
+          "departure": "15:53"
+        },
+        {
+          "station": "hakodate",
+          "label": "函館",
+          "arrival": "16:08",
+          "departure": null
+        }
+      ]
+    },
+    {
+      "id": "hokuto-14",
+      "name": "北斗",
+      "number": 14,
+      "direction": "eastbound",
+      "stops": [
+        {
+          "station": "sapporo",
+          "label": "札幌",
+          "arrival": null,
+          "departure": "13:26"
+        },
+        {
+          "station": "shin_sapporo",
+          "label": "新札幌",
+          "arrival": null,
+          "departure": "13:34"
+        },
+        {
+          "station": "shin_hakodate_hokuto",
+          "label": "新函館北斗",
+          "arrival": "16:58",
+          "departure": "16:59"
+        },
+        {
+          "station": "hakodate",
+          "label": "函館",
+          "arrival": "17:13",
+          "departure": null
+        }
+      ]
+    },
+    {
+      "id": "hokuto-16",
+      "name": "北斗",
+      "number": 16,
+      "direction": "eastbound",
+      "stops": [
+        {
+          "station": "sapporo",
+          "label": "札幌",
+          "arrival": null,
+          "departure": "14:46"
+        },
+        {
+          "station": "shin_sapporo",
+          "label": "新札幌",
+          "arrival": null,
+          "departure": "14:54"
+        },
+        {
+          "station": "shin_hakodate_hokuto",
+          "label": "新函館北斗",
+          "arrival": "18:14",
+          "departure": "18:15"
+        },
+        {
+          "station": "hakodate",
+          "label": "函館",
+          "arrival": "18:30",
+          "departure": null
+        }
+      ]
+    },
+    {
+      "id": "hokuto-18",
+      "name": "北斗",
+      "number": 18,
+      "direction": "eastbound",
+      "stops": [
+        {
+          "station": "sapporo",
+          "label": "札幌",
+          "arrival": null,
+          "departure": "15:45"
+        },
+        {
+          "station": "shin_sapporo",
+          "label": "新札幌",
+          "arrival": null,
+          "departure": "15:53"
+        },
+        {
+          "station": "shin_hakodate_hokuto",
+          "label": "新函館北斗",
+          "arrival": "19:13",
+          "departure": "19:14"
+        },
+        {
+          "station": "hakodate",
+          "label": "函館",
+          "arrival": "19:29",
+          "departure": null
+        }
+      ]
+    },
+    {
+      "id": "hokuto-20",
+      "name": "北斗",
+      "number": 20,
+      "direction": "eastbound",
+      "stops": [
+        {
+          "station": "sapporo",
+          "label": "札幌",
+          "arrival": null,
+          "departure": "16:51"
+        },
+        {
+          "station": "shin_sapporo",
+          "label": "新札幌",
+          "arrival": null,
+          "departure": "17:02"
+        },
+        {
+          "station": "shin_hakodate_hokuto",
+          "label": "新函館北斗",
+          "arrival": "20:23",
+          "departure": "20:24"
+        },
+        {
+          "station": "hakodate",
+          "label": "函館",
+          "arrival": "20:39",
+          "departure": null
+        }
+      ]
+    },
+    {
+      "id": "hokuto-22",
+      "name": "北斗",
+      "number": 22,
+      "direction": "eastbound",
+      "stops": [
+        {
+          "station": "sapporo",
+          "label": "札幌",
+          "arrival": null,
+          "departure": "18:46"
+        },
+        {
+          "station": "shin_sapporo",
+          "label": "新札幌",
+          "arrival": null,
+          "departure": "18:54"
+        },
+        {
+          "station": "shin_hakodate_hokuto",
+          "label": "新函館北斗",
+          "arrival": "22:14",
+          "departure": "22:15"
+        },
+        {
+          "station": "hakodate",
+          "label": "函館",
+          "arrival": "22:31",
+          "departure": null
+        }
+      ]
+    },
+    {
+      "id": "hokuto-1",
+      "name": "北斗",
+      "number": 1,
+      "direction": "westbound",
+      "stops": [
+        {
+          "station": "sapporo",
+          "label": "札幌",
+          "arrival": "09:47",
+          "departure": null
+        },
+        {
+          "station": "shin_sapporo",
+          "label": "新札幌",
+          "arrival": "09:39",
+          "departure": null
+        },
+        {
+          "station": "shin_hakodate_hokuto",
+          "label": "新函館北斗",
+          "arrival": null,
+          "departure": "06:21"
+        },
+        {
+          "station": "hakodate",
+          "label": "函館",
+          "arrival": null,
+          "departure": "06:02"
+        }
+      ]
+    },
+    {
+      "id": "hokuto-3",
+      "name": "北斗",
+      "number": 3,
+      "direction": "westbound",
+      "stops": [
+        {
+          "station": "sapporo",
+          "label": "札幌",
+          "arrival": "11:29",
+          "departure": null
+        },
+        {
+          "station": "shin_sapporo",
+          "label": "新札幌",
+          "arrival": "11:20",
+          "departure": null
+        },
+        {
+          "station": "shin_hakodate_hokuto",
+          "label": "新函館北斗",
+          "arrival": null,
+          "departure": "07:57"
+        },
+        {
+          "station": "hakodate",
+          "label": "函館",
+          "arrival": null,
+          "departure": "07:37"
+        }
+      ]
+    },
+    {
+      "id": "hokuto-5",
+      "name": "北斗",
+      "number": 5,
+      "direction": "westbound",
+      "stops": [
+        {
+          "station": "sapporo",
+          "label": "札幌",
+          "arrival": "12:41",
+          "departure": null
+        },
+        {
+          "station": "shin_sapporo",
+          "label": "新札幌",
+          "arrival": "12:33",
+          "departure": null
+        },
+        {
+          "station": "shin_hakodate_hokuto",
+          "label": "新函館北斗",
+          "arrival": null,
+          "departure": "09:15"
+        },
+        {
+          "station": "hakodate",
+          "label": "函館",
+          "arrival": null,
+          "departure": "08:56"
+        }
+      ]
+    },
+    {
+      "id": "hokuto-7",
+      "name": "北斗",
+      "number": 7,
+      "direction": "westbound",
+      "stops": [
+        {
+          "station": "sapporo",
+          "label": "札幌",
+          "arrival": "14:01",
+          "departure": null
+        },
+        {
+          "station": "shin_sapporo",
+          "label": "新札幌",
+          "arrival": "13:52",
+          "departure": null
+        },
+        {
+          "station": "shin_hakodate_hokuto",
+          "label": "新函館北斗",
+          "arrival": null,
+          "departure": "10:23"
+        },
+        {
+          "station": "hakodate",
+          "label": "函館",
+          "arrival": null,
+          "departure": "10:05"
+        }
+      ]
+    },
+    {
+      "id": "hokuto-9",
+      "name": "北斗",
+      "number": 9,
+      "direction": "westbound",
+      "stops": [
+        {
+          "station": "sapporo",
+          "label": "札幌",
+          "arrival": "14:41",
+          "departure": null
+        },
+        {
+          "station": "shin_sapporo",
+          "label": "新札幌",
+          "arrival": "14:32",
+          "departure": null
+        },
+        {
+          "station": "shin_hakodate_hokuto",
+          "label": "新函館北斗",
+          "arrival": null,
+          "departure": "11:04"
+        },
+        {
+          "station": "hakodate",
+          "label": "函館",
+          "arrival": null,
+          "departure": "10:45"
+        }
+      ]
+    },
+    {
+      "id": "hokuto-11",
+      "name": "北斗",
+      "number": 11,
+      "direction": "westbound",
+      "stops": [
+        {
+          "station": "sapporo",
+          "label": "札幌",
+          "arrival": "16:03",
+          "departure": null
+        },
+        {
+          "station": "shin_sapporo",
+          "label": "新札幌",
+          "arrival": "15:54",
+          "departure": null
+        },
+        {
+          "station": "shin_hakodate_hokuto",
+          "label": "新函館北斗",
+          "arrival": null,
+          "departure": "12:33"
+        },
+        {
+          "station": "hakodate",
+          "label": "函館",
+          "arrival": null,
+          "departure": "12:14"
+        }
+      ]
+    },
+    {
+      "id": "hokuto-13",
+      "name": "北斗",
+      "number": 13,
+      "direction": "westbound",
+      "stops": [
+        {
+          "station": "sapporo",
+          "label": "札幌",
+          "arrival": "17:30",
+          "departure": null
+        },
+        {
+          "station": "shin_sapporo",
+          "label": "新札幌",
+          "arrival": "17:20",
+          "departure": null
+        },
+        {
+          "station": "shin_hakodate_hokuto",
+          "label": "新函館北斗",
+          "arrival": null,
+          "departure": "13:50"
+        },
+        {
+          "station": "hakodate",
+          "label": "函館",
+          "arrival": null,
+          "departure": "13:31"
+        }
+      ]
+    },
+    {
+      "id": "hokuto-15",
+      "name": "北斗",
+      "number": 15,
+      "direction": "westbound",
+      "stops": [
+        {
+          "station": "sapporo",
+          "label": "札幌",
+          "arrival": "18:47",
+          "departure": null
+        },
+        {
+          "station": "shin_sapporo",
+          "label": "新札幌",
+          "arrival": "18:38",
+          "departure": null
+        },
+        {
+          "station": "shin_hakodate_hokuto",
+          "label": "新函館北斗",
+          "arrival": null,
+          "departure": "15:20"
+        },
+        {
+          "station": "hakodate",
+          "label": "函館",
+          "arrival": null,
+          "departure": "15:01"
+        }
+      ]
+    },
+    {
+      "id": "hokuto-17",
+      "name": "北斗",
+      "number": 17,
+      "direction": "westbound",
+      "stops": [
+        {
+          "station": "sapporo",
+          "label": "札幌",
+          "arrival": "20:36",
+          "departure": null
+        },
+        {
+          "station": "shin_sapporo",
+          "label": "新札幌",
+          "arrival": "20:27",
+          "departure": null
+        },
+        {
+          "station": "shin_hakodate_hokuto",
+          "label": "新函館北斗",
+          "arrival": null,
+          "departure": "16:58"
+        },
+        {
+          "station": "hakodate",
+          "label": "函館",
+          "arrival": null,
+          "departure": "16:40"
+        }
+      ]
+    },
+    {
+      "id": "hokuto-19",
+      "name": "北斗",
+      "number": 19,
+      "direction": "westbound",
+      "stops": [
+        {
+          "station": "sapporo",
+          "label": "札幌",
+          "arrival": "21:41",
+          "departure": null
+        },
+        {
+          "station": "shin_sapporo",
+          "label": "新札幌",
+          "arrival": "21:33",
+          "departure": null
+        },
+        {
+          "station": "shin_hakodate_hokuto",
+          "label": "新函館北斗",
+          "arrival": null,
+          "departure": "18:14"
+        },
+        {
+          "station": "hakodate",
+          "label": "函館",
+          "arrival": null,
+          "departure": "17:55"
+        }
+      ]
+    },
+    {
+      "id": "hokuto-21",
+      "name": "北斗",
+      "number": 21,
+      "direction": "westbound",
+      "stops": [
+        {
+          "station": "sapporo",
+          "label": "札幌",
+          "arrival": "22:41",
+          "departure": null
+        },
+        {
+          "station": "shin_sapporo",
+          "label": "新札幌",
+          "arrival": "22:32",
+          "departure": null
+        },
+        {
+          "station": "shin_hakodate_hokuto",
+          "label": "新函館北斗",
+          "arrival": null,
+          "departure": "19:01"
+        },
+        {
+          "station": "hakodate",
+          "label": "函館",
+          "arrival": null,
+          "departure": "18:43"
         }
       ]
     }

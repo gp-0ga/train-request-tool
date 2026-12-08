@@ -23,7 +23,7 @@
 - [JR北海道 列車運行情報](https://www3.jrhokkaido.co.jp/trainlocation/)
 - [JR北海道 ニュースリリース](https://www.jrhokkaido.co.jp/CM/Info/press/)
 
-確認対象は「おおぞら」「とかち」の定期特急です。臨時列車は、通常の選択肢へ常設すべきか判断してから追加します。
+確認対象は「おおぞら」「とかち」「北斗」の定期特急です。臨時列車は、通常の選択肢へ常設すべきか判断してから追加します。
 
 ## 2. 更新前チェック
 
@@ -35,6 +35,7 @@
 - [ ] 帯広→札幌を確認し、とかち・おおぞらの両方を含めた
 - [ ] 改正日以後の日付で検索した
 - [ ] 検索結果の更新日を確認した
+- [ ] 札幌・新札幌→新函館北斗・函館、函館・新函館北斗→新札幌・札幌の北斗全便を確認した
 
 ## 3. GitHub上で更新ブランチを作る
 
@@ -48,18 +49,20 @@
 
 ## 4. CSV入力規則
 
-編集ファイル: `data/timetable-source.csv`
+編集ファイル: 東方面`data/timetable-source.csv`、函館方面`data/hokuto-source.csv`
 
 | 列 | 入力内容 |
 |---|---|
 | `id` | `ozora-1`、`tokachi-2` |
-| `name` | `おおぞら`／`とかち` |
+| `name` | `おおぞら`／`とかち`／`北斗` |
 | `number` | 半角数字の号数 |
-| `direction` | 札幌発=`eastbound`、札幌着=`westbound` |
+| `direction` | 札幌発=`eastbound`、札幌着=`westbound`（北斗も同じ。号数は札幌発が偶数） |
 | `sapporo_arrival/departure` | 札幌の着／発 |
 | `shin_sapporo_arrival/departure` | 新札幌の着／発 |
 | `obihiro_arrival/departure` | 帯広の着／発 |
 | `kushiro_arrival/departure` | 釧路の着／発。とかちは空欄 |
+| `shin_hakodate_hokuto_arrival/departure` | 新函館北斗の着／発。北斗CSVのみ |
+| `hakodate_arrival/departure` | 函館の着／発。北斗CSVのみ |
 
 時刻は必ず`06:48`のような24時間制`HH:mm`で入力します。`6:48`、`6時48分`、全角数字は使用しません。
 
@@ -116,11 +119,12 @@ npm run build
 
 - CSVの列数
 - ID重複とID形式
-- 列車名が「おおぞら」「とかち」のどちらか
-- 下りは奇数、上りは偶数
+- 列車名が「おおぞら」「とかち」「北斗」のいずれか
+- おおぞら・とかちは札幌発が奇数、北斗は札幌発が偶数
 - 札幌・新札幌・帯広の時刻が存在する
 - おおぞらには釧路時刻が存在する
 - とかちには釧路時刻が入っていない
+- 北斗には新函館北斗・函館時刻が存在し、東方面の駅時刻が入っていない
 - 時刻が24時間制`HH:mm`
 - 進行方向に沿って時刻が逆転していない
 - CSVから再生成したJSONとリポジトリ内JSONが一致する
