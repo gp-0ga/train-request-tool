@@ -3,10 +3,11 @@ import { resolve } from "node:path"
 
 const root = resolve(import.meta.dirname, "..")
 const csvPath = resolve(root, "data/timetable-source.csv")
+const hokutoCsvPath = resolve(root, "data/hokuto-source.csv")
 const metadataPath = resolve(root, "data/timetable-metadata.json")
 const outputPath = resolve(root, "src/data/timetable.json")
-const stations = ["sapporo", "shin_sapporo", "obihiro", "kushiro"]
-const stationLabels = { sapporo: "札幌", shin_sapporo: "新札幌", obihiro: "帯広", kushiro: "釧路" }
+const stations = ["sapporo", "shin_sapporo", "obihiro", "kushiro", "shin_hakodate_hokuto", "hakodate"]
+const stationLabels = { sapporo: "札幌", shin_sapporo: "新札幌", obihiro: "帯広", kushiro: "釧路", shin_hakodate_hokuto: "新函館北斗", hakodate: "函館" }
 
 function parseCsv(text) {
   const rows = []
@@ -56,27 +57,30 @@ function validateTime(value, label, errors) {
 }
 
 function validateService(service, errors) {
-  if (!/^(ozora|tokachi)-\d+$/.test(service.id)) errors.push(`${service.id}: ID形式が不正です`)
-  if (!["おおぞら", "とかち"].includes(service.name)) errors.push(`${service.id}: 列車名が不正です`)
+  if (!/^(ozora|tokachi|hokuto)-\d+$/.test(service.id)) errors.push(`${service.id}: ID形式が不正です`)
+  if (!["おおぞら", "とかち", "北斗"].includes(service.name)) errors.push(`${service.id}: 列車名が不正です`)
   if (!Number.isInteger(service.number) || service.number < 1) errors.push(`${service.id}: 号数が不正です`)
   if (!["eastbound", "westbound"].includes(service.direction)) errors.push(`${service.id}: 方向が不正です`)
 
   const stopMap = Object.fromEntries(service.stops.map((stop) => [stop.station, stop]))
-  for (const station of ["sapporo", "shin_sapporo", "obihiro"]) {
+  for (const station of ["sapporo", "shin_sapporo", ...(service.name === "北斗" ? ["shin_hakodate_hokuto", "hakodate"] : ["obihiro"])]) {
     if (!stopMap[station]) errors.push(`${service.id}: ${stationLabels[station]}の時刻がありません`)
   }
   if (service.name === "おおぞら" && !stopMap.kushiro) errors.push(`${service.id}: 釧路の時刻がありません`)
   if (service.name === "とかち" && stopMap.kushiro) errors.push(`${service.id}: とかちに釧路時刻が入っています`)
-  if (service.direction === "eastbound" && service.number % 2 === 0) errors.push(`${service.id}: 下り列車の号数が偶数です`)
-  if (service.direction === "westbound" && service.number % 2 !== 0) errors.push(`${service.id}: 上り列車の号数が奇数です`)
+  if (service.name === "北斗" && (stopMap.obihiro || stopMap.kushiro)) errors.push(`${service.id}: 北斗に東方面の時刻が入っています`)
+  if (service.name !== "北斗" && (stopMap.shin_hakodate_hokuto || stopMap.hakodate)) errors.push(`${service.id}: 東方面の列車に函館方面の時刻が入っています`)
+  const expectedEven = service.name === "北斗" ? service.direction === "eastbound" : service.direction === "westbound"
+  if ((service.number % 2 === 0) !== expectedEven) errors.push(`${service.id}: 方向と号数の偶奇が一致しません`)
 
   for (const stop of service.stops) {
     validateTime(stop.arrival ?? "", `${service.id}/${stop.label}/着`, errors)
     validateTime(stop.departure ?? "", `${service.id}/${stop.label}/発`, errors)
   }
-  const route = service.direction === "eastbound"
-    ? ["sapporo", "shin_sapporo", "obihiro", "kushiro"]
-    : ["kushiro", "obihiro", "shin_sapporo", "sapporo"]
+  const outboundRoute = service.name === "北斗"
+    ? ["sapporo", "shin_sapporo", "shin_hakodate_hokuto", "hakodate"]
+    : ["sapporo", "shin_sapporo", "obihiro", "kushiro"]
+  const route = service.direction === "eastbound" ? outboundRoute : [...outboundRoute].reverse()
   const journeyTimes = route
     .map((station) => stopMap[station])
     .filter(Boolean)
@@ -90,9 +94,9 @@ function validateService(service, errors) {
 }
 
 async function buildTimetable() {
-  const [csv, metadataText] = await Promise.all([readFile(csvPath, "utf8"), readFile(metadataPath, "utf8")])
+  const [csv, hokutoCsv, metadataText] = await Promise.all([readFile(csvPath, "utf8"), readFile(hokutoCsvPath, "utf8"), readFile(metadataPath, "utf8")])
   const metadata = JSON.parse(metadataText.replace(/^\uFEFF/, ""))
-  const rows = parseCsv(csv.replace(/^\uFEFF/, ""))
+  const rows = [...parseCsv(csv.replace(/^\uFEFF/, "")), ...parseCsv(hokutoCsv.replace(/^\uFEFF/, ""))]
   const services = rows.map((row) => ({
     id: row.id,
     name: row.name,

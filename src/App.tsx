@@ -20,7 +20,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
-type StationId = "ebetsu" | "sapporo" | "shin_sapporo" | "obihiro" | "kushiro"
+type StationId = "ebetsu" | "sapporo" | "shin_sapporo" | "obihiro" | "kushiro" | "shin_hakodate_hokuto" | "hakodate"
 // 特急が停車する駅(時刻表に載っている駅)。江別は含まない
 type TrainStationId = Exclude<StationId, "ebetsu">
 // 江別から乗る/江別で降りるとき、普通列車で行き来して特急に乗り降りする駅
@@ -40,7 +40,7 @@ type Stop = {
 
 type Service = {
   id: string
-  name: "おおぞら" | "とかち"
+  name: "おおぞら" | "とかち" | "北斗"
   number: number
   direction: Direction
   stops: Stop[]
@@ -75,12 +75,14 @@ const stationLabels: Record<StationId, string> = {
   shin_sapporo: "新札幌",
   obihiro: "帯広",
   kushiro: "釧路",
+  shin_hakodate_hokuto: "新函館北斗",
+  hakodate: "函館",
 }
 // 江別は特急の停車駅ではない。江別〜札幌/新札幌は普通列車(普通運賃)で移動し、
 // 札幌または新札幌で特急に乗り換える乗車駅として扱う
 const homeStations: StationId[] = ["ebetsu", "sapporo", "shin_sapporo"]
 const viaStations: ViaStation[] = ["sapporo", "shin_sapporo"]
-const easternStations: StationId[] = ["obihiro", "kushiro"]
+const destinationStations: StationId[] = ["obihiro", "kushiro", "shin_hakodate_hokuto", "hakodate"]
 const defaultPreference: Preference = { seatClass: "reserved", seatPosition: "window" }
 
 // 航空券ツール(flight-request-tool)と体裁を揃えるための共通クラス
@@ -445,7 +447,7 @@ export default function App() {
       appendLeg("復路", returnDate, inboundOrigin, inboundDestination, inbound, inboundServices)
     }
     return lines.join("\n")
-  }, [tripType, departureDate, returnDate, outboundOrigin, outboundDestination, inboundOrigin, inboundDestination, outbound, inbound, outboundServices, inboundServices])
+  }, [tripType, departureDate, returnDate, outboundOrigin, outboundDestination, inboundOrigin, inboundDestination, outbound, inbound, outboundServices, inboundServices, via])
 
   const selectedEvents = useMemo(() => {
     const events: Array<{ label: string; date: string; service: Service; origin: StationId; destination: StationId; preference: Preference }> = []
@@ -622,7 +624,7 @@ export default function App() {
             <div className="flex min-w-0 items-end gap-2">
               <StationSelect id="outbound-origin" label="乗車駅" value={outboundOrigin} options={homeStations} onChange={setOutboundOrigin} />
               <ArrowRight className="mb-1 size-5 shrink-0 text-muted-foreground" />
-              <StationSelect id="outbound-destination" label="降車駅" value={outboundDestination} options={easternStations} onChange={setOutboundDestination} />
+              <StationSelect id="outbound-destination" label="降車駅" value={outboundDestination} options={destinationStations} onChange={setOutboundDestination} />
             </div>
 
             {usesEbetsu && (
@@ -651,7 +653,7 @@ export default function App() {
                       <Button type="button" variant="ghost" size="icon-sm" onClick={() => setInboundStations(null)} aria-label="帰りの駅の個別設定を解除"><X /></Button>
                     </div>
                     <div className="flex min-w-0 items-end gap-2">
-                      <StationSelect id="inbound-origin" label="復路の乗車駅" value={inboundStations.origin} options={easternStations} onChange={(origin) => setInboundStations({ ...inboundStations, origin })} />
+                      <StationSelect id="inbound-origin" label="復路の乗車駅" value={inboundStations.origin} options={destinationStations} onChange={(origin) => setInboundStations({ ...inboundStations, origin })} />
                       <ArrowRight className="mb-2.5 size-5 shrink-0 text-muted-foreground" />
                       <StationSelect id="inbound-destination" label="復路の降車駅" value={inboundStations.destination} options={homeStations} onChange={(destination) => setInboundStations({ ...inboundStations, destination })} />
                     </div>
