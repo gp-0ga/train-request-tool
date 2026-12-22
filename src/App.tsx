@@ -9,6 +9,7 @@ import {
   Info,
   Plane,
   Plus,
+  RefreshCw,
   TrainFront,
   X,
 } from "lucide-react"
@@ -69,6 +70,10 @@ type LegSelection = {
 }
 
 const timetable = timetableData as Timetable
+// 「ダイヤ更新」ボタンの移動先(GitHub Actionsの実行ページ)。「Run workflow」を押すと、JR北海道の
+// ニュースリリースから次回のダイヤ改正の発表を確認し、あれば手順つきのIssueを作る。
+// 時刻の入力は、公式サイトを見て人が行う(公式の検索結果は自動取得しない決まり。AGENTS.md参照)。
+const TIMETABLE_UPDATE_URL = "https://github.com/gp-0ga/train-request-tool/actions/workflows/monitor-timetable.yml"
 const stationLabels: Record<StationId, string> = {
   ebetsu: "江別",
   sapporo: "札幌",
@@ -458,7 +463,13 @@ export default function App() {
     return events
   }, [tripType, departureDate, returnDate, outboundOrigin, outboundDestination, inboundOrigin, inboundDestination, outbound, inbound, outboundServices, inboundServices])
 
+  // 往復で帰着日が出発日より前になっているとき(日付はYYYY-MM-DD形式なので文字列比較でよい)。
+  // 帰着日の入力側でも出発日より前は選べないようにしているが、出発日を後から変えた場合などに起こる
+  const returnBeforeDeparture =
+    tripType === "roundtrip" && departureDate !== "" && returnDate !== "" && returnDate < departureDate
+
   async function copyMessage() {
+    if (returnBeforeDeparture) return
     await navigator.clipboard.writeText(message)
     setCopied(true)
     window.setTimeout(() => setCopied(false), 1800)
@@ -469,7 +480,7 @@ export default function App() {
   // これを基本にする。往復は2件になるので、タブの自動起動(ブロックされやすい)は使わず
   // 1件ずつリンクで開く。
   function addToCalendar() {
-    if (selectedEvents.length === 0) return
+    if (selectedEvents.length === 0 || returnBeforeDeparture) return
     setShowCalendarPanel((current) => !current)
   }
 
@@ -496,7 +507,7 @@ export default function App() {
 
   const accountInvalid = googleAccount.trim() !== "" && !isValidGoogleAccount(googleAccount)
   // PC用とモバイル用で2か所に置くため、入力欄のidが重複しないよう接尾辞を受け取る
-  const renderCalendarPanel = (idSuffix: string) => showCalendarPanel ? (
+  const renderCalendarPanel = (idSuffix: string) => showCalendarPanel && !returnBeforeDeparture ? (
     <div className="border-border bg-muted/40 mt-3 rounded-md border p-2 text-xs lg:text-sm">
       <div className="mb-2 space-y-1">
         <Label htmlFor={`google-account-${idSuffix}`} className="text-xs lg:text-sm">登録先のGoogleアカウント（メールアドレス）</Label>
@@ -539,11 +550,11 @@ export default function App() {
 
   const actionButtons = (
     <>
-      <Button type="button" size="sm" className="flex-1 gap-1.5 lg:text-[1.09375rem]" onClick={copyMessage}>
+      <Button type="button" size="sm" className="flex-1 gap-1.5 lg:text-[1.09375rem]" onClick={copyMessage} disabled={returnBeforeDeparture}>
         {copied ? <Check /> : <Copy />}
         {copied ? "コピーしました" : "メッセージをコピー"}
       </Button>
-      <Button type="button" variant="outline" size="sm" className="gap-1.5 active:bg-muted lg:text-[1.09375rem]" disabled={selectedEvents.length === 0} onClick={addToCalendar}>
+      <Button type="button" variant="outline" size="sm" className="gap-1.5 active:bg-muted lg:text-[1.09375rem]" disabled={selectedEvents.length === 0 || returnBeforeDeparture} onClick={addToCalendar}>
         <CalendarPlus />
         カレンダーに登録
       </Button>
@@ -590,13 +601,23 @@ export default function App() {
 
         <div data-align="notice" className="border-foreground/20 bg-muted/40 rounded-md border px-3 py-2 text-xs leading-none lg:col-span-2 lg:text-sm">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex min-w-0 items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1.5">
               <Info className="size-3.5 shrink-0 lg:size-4" />
-              <span className="truncate">ダイヤ確認日：{formatMetadataDate(timetable.metadata.checkedAt)}</span>
+              <span>ダイヤ確認日：{formatMetadataDate(timetable.metadata.checkedAt)}</span>
             </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:justify-end">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 sm:flex-1 sm:justify-end">
               <a href={timetable.metadata.officialSearchUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-muted-foreground underline underline-offset-2">公式時刻検索<ExternalLink className="size-3" /></a>
               <a href={timetable.metadata.operationInfoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-muted-foreground underline underline-offset-2">運行情報<ExternalLink className="size-3" /></a>
+              <a
+                href={TIMETABLE_UPDATE_URL}
+                target="_blank"
+                rel="noreferrer"
+                title="GitHubの実行ページが開きます。「Run workflow」を押す(「模擬」の項目はオフのまま)と、JR北海道のニュースリリースから次回のダイヤ改正の発表を確認し、あれば手順つきのIssueを作ります。"
+                className="border-foreground/30 bg-background text-foreground active:bg-muted inline-flex items-center gap-1 rounded border px-1.5 py-1 font-medium"
+              >
+                <RefreshCw className="size-3" />
+                ダイヤ更新
+              </a>
             </div>
           </div>
         </div>
@@ -616,10 +637,23 @@ export default function App() {
               {tripType === "roundtrip" && (
                 <div className="min-w-0 space-y-1">
                   <Label htmlFor="return-date" className="text-xs lg:text-[0.9375rem]">帰着日</Label>
-                  <input id="return-date" type="date" value={returnDate} onChange={(event) => setReturnDate(event.target.value)} className={dateInputClass} />
+                  <input
+                    id="return-date"
+                    type="date"
+                    value={returnDate}
+                    min={departureDate || undefined}
+                    onChange={(event) => setReturnDate(event.target.value)}
+                    aria-invalid={returnBeforeDeparture}
+                    className={`${dateInputClass} ${returnBeforeDeparture ? "border-destructive" : ""}`}
+                  />
                 </div>
               )}
             </div>
+            {returnBeforeDeparture && (
+              <p role="alert" className="text-destructive text-xs lg:text-[0.9375rem]">
+                帰着日は出発日以降の日付を選んでください。
+              </p>
+            )}
 
             <div className="flex min-w-0 items-end gap-2">
               <StationSelect id="outbound-origin" label="乗車駅" value={outboundOrigin} options={homeStations} onChange={setOutboundOrigin} />
