@@ -510,6 +510,15 @@ export default function App() {
     }
   }
 
+  // 出発日を変えたとき、帰着日も合わせる。帰着日が出発日より前になる場合と、これまで
+  // 出発日と同じ日(日帰り)だった場合に、新しい出発日へ揃える。後ろの日に設定済みの帰着日は残す
+  function handleDepartureDateChange(value: string) {
+    setDepartureDate(value)
+    if (value && (returnDate === "" || returnDate < value || returnDate === departureDate)) {
+      setReturnDate(value)
+    }
+  }
+
   async function copyMessage() {
     if (returnBeforeDeparture) return
     await navigator.clipboard.writeText(message)
@@ -674,7 +683,7 @@ export default function App() {
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div className="min-w-0 space-y-1">
                 <Label htmlFor="departure-date" className="text-xs lg:text-[0.9375rem]">出発日</Label>
-                <input id="departure-date" type="date" value={departureDate} onChange={(event) => setDepartureDate(event.target.value)} className={dateInputClass} />
+                <input id="departure-date" type="date" value={departureDate} onChange={(event) => handleDepartureDateChange(event.target.value)} className={dateInputClass} />
               </div>
               {tripType === "roundtrip" && (
                 <div className="min-w-0 space-y-1">
